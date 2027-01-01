@@ -8,7 +8,8 @@ Milestone 3 added report and evidence intake and the background worker.
 Milestone 4 added the intake workflow, two agents, review, verification and risk assessment.
 Milestone 5 added the web app: sign-in, reports, Incident Desk, detail and verification.
 Milestone 6 added inventory, needs, allocation proposals, approval and tasks.
-Still missing: situation reports, overview and administration screens.
+Milestone 7 added situation report drafts, approval and export.
+Still missing: overview and administration screens, and hardening.
 
 ## Repository
 

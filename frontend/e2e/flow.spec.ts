@@ -89,5 +89,22 @@ test("a report becomes a verified incident only through a coordinator", async ({
   await page.getByRole("link", { name: "Resources" }).click();
   await expect(page.getByRole("heading", { name: "Food at SYNTHETIC North depot" })).toBeVisible();
   await expect(page.getByText("90 available")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+
+  // A situation report is exportable only after approval.
+  await signIn(page, "coordinator");
+  await page.getByRole("link", { name: "Situation", exact: true }).click();
+  await page.getByRole("button", { name: "Generate draft" }).click();
+  const report = page.getByRole("article", { name: "Situation report" });
+  await expect(report.getByText(/Fire.*3 people affected/)).toBeVisible();
+  await expect(report.getByRole("link", { name: /Export/ })).toHaveCount(0);
+  await report.getByRole("button", { name: "Approve report" }).click();
+  await page.getByLabel(/Reason/).fill("Checked against sources");
+  await page.getByRole("button", { name: "Confirm" }).click();
+  const download = page.waitForEvent("download");
+  await report.getByRole("link", { name: /Export/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/^situation-report-.*\.md$/);
+  await page.screenshot({ path: "test-results/situation.png" });
   expect(errors).toEqual([]);
 });

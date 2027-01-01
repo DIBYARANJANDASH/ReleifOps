@@ -117,3 +117,18 @@ export interface Task {
   id: string; incident_id: string; incident_status: IncidentStatus; depot_name: string;
   resource_type: string; quantity: number; status: "open" | "done" | "cancelled";
 }
+
+export interface SourceRef {
+  source_type: string; source_id: string; provenance: string; recorded_at: string;
+}
+
+export interface Claim { text: string; sources: SourceRef[] }
+
+export type ReportSection =
+  | "overview" | "verified_incidents" | "unverified_reports" | "geographic_distribution"
+  | "resource_availability" | "resource_shortages" | "recent_changes" | "unresolved_issues";
+
+export interface Situation {
+  id: string; status: "draft" | "approved" | "rejected"; outdated_incident_ids: string[];
+  draft: Record<ReportSection, Claim[]> & { generated_at: string; notes: string[] };
+}

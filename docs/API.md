@@ -36,6 +36,10 @@ the CSRF cookie's value in the `X-CSRF-Token` header.
 | `POST /api/v1/allocations/{id}/edit` | coordinator, resource manager | new proposal; the old one is superseded |
 | `POST /api/v1/allocations/{id}/decision` | resource manager | `approved` takes stock and creates tasks; `409` if anything changed |
 | `GET /api/v1/tasks`, `POST /api/v1/tasks/{id}/status` | view as above; change: resource manager | `done`, or `cancelled` (returns stock) |
+| `POST /api/v1/situation-reports/drafts` | coordinator | |
+| `GET /api/v1/situation-reports` | coordinator, resource manager, admin | `outdated_incident_ids` marks stale drafts |
+| `POST /api/v1/situation-reports/{id}/decision` | coordinator | `409` if incidents changed since drafting |
+| `GET /api/v1/situation-reports/{id}/export` | coordinator, resource manager, admin | Markdown; approved reports only |
 | `GET /health`, `GET /health/ready` | anyone | liveness; database reachable |
 
 ## Reports and evidence

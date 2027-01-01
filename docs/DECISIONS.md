@@ -23,6 +23,16 @@
 | 19 | A resource manager may approve a plan they created | Small teams | Two-person approval is required |
 | 20 | Transport limits are typed in when planning, not stored | No vehicle or depot records yet | Depots become their own records |
 
+| # | Decision | Reason | Revisit when |
+|---|---|---|---|
+| 21 | Report sections are templates; a model only writes the overview | Every claim has sources by construction | Richer narrative is wanted |
+| 22 | Reports never quote reporter text, and coordinates are rounded to about 11 km | Protects reporter identity and precise location | Internal-only reports need detail |
+| 23 | Drafts cannot be edited; reject and generate again | Edited claims would lose their source guarantee | Coordinators need to add commentary |
+
+**Report limits:** approval is blocked when a listed incident changes status, but not when stock
+changes or new incidents arrive. Place descriptions and depot names are typed by people and appear
+as written: check them before approving. Export is Markdown only.
+
 **Planning limits:** one plan per request; no maximum distance, so far-away stock can be proposed;
 no road routing; at most 500 needs and 500 inventory records at once.
 

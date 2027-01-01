@@ -30,6 +30,14 @@ Not sent: reporter identity, coordinates, images, PDFs. The text itself can stil
 names, phone numbers and addresses. Check the provider's data-use terms before sending real
 reports.
 
+## Situation report overview
+
+Sections are built from records by template, without a model. With `gemini` or `openai`, the
+model also writes a short overview from those claims. It receives the claim text, which includes
+place descriptions and depot names. A sentence is removed if it cites no valid claim or contains a
+number its cited claims do not. That does not prove the sentence is right, so it is labelled as
+machine-written. With `fake` there is no overview.
+
 ## Safeguards
 
 - The reply must match the incident draft schema; unknown fields are rejected.

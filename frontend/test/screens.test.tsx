@@ -9,6 +9,7 @@ import { Allocation } from "../src/pages/Allocation";
 import { IncidentDesk } from "../src/pages/IncidentDesk";
 import { Login } from "../src/pages/Login";
 import { Reports } from "../src/pages/Reports";
+import { SituationReports } from "../src/pages/SituationReports";
 import { Verification } from "../src/pages/Verification";
 import { server, show } from "./helpers";
 
@@ -206,5 +207,40 @@ describe("Allocation Planning", () => {
     const plan = await open(["resource_manager"], ["s1"]);
     expect(within(plan).getByRole("alert")).toHaveTextContent(/Inventory changed/);
     expect(within(plan).getByRole("button", { name: "Approve plan" })).toBeDisabled();
+  });
+});
+
+describe("Situation Reports", () => {
+  const claim = { text: "Flood at Ward 7.", sources: [{ source_type: "incident", source_id: "abcdef123456", provenance: "verified", recorded_at: "2026-12-31T10:00:00Z" }] };
+  const report = (status: string, outdated: string[] = []) => ({
+    id: "s1", status, outdated_incident_ids: outdated,
+    draft: {
+      generated_at: "2026-12-31T10:00:00Z", notes: [], overview: [], verified_incidents: [claim],
+      unverified_reports: [], geographic_distribution: [], resource_availability: [],
+      resource_shortages: [], recent_changes: [], unresolved_issues: [],
+    },
+  });
+  const open = async (status: string, outdated: string[] = []) => {
+    signedIn.roles = ["coordinator"];
+    server(() => [200, [report(status, outdated)]]);
+    show(<SituationReports />);
+    return screen.findByRole("article", { name: "Situation report" });
+  };
+
+  it("offers export only once approved, and links claims to sources", async () => {
+    const draft = await open("draft");
+    expect(within(draft).queryByRole("link", { name: /Export/ })).not.toBeInTheDocument();
+    expect(within(draft).getByText("Not an official report")).toBeInTheDocument();
+    expect(within(draft).getByRole("link", { name: "Incident abcdef12" })).toHaveAttribute("href", "/incidents/abcdef123456");
+  });
+
+  it("shows export on an approved report", async () => {
+    const approved = await open("approved");
+    expect(within(approved).getByRole("link", { name: /Export/ })).toBeInTheDocument();
+  });
+
+  it("blocks approval of an outdated draft", async () => {
+    const draft = await open("draft", ["i1"]);
+    expect(within(draft).getByRole("button", { name: "Approve report" })).toBeDisabled();
   });
 });

@@ -1,7 +1,6 @@
 # Architecture (proposed)
 
-Everything from intake through allocation is implemented. Logistics routing and situation
-reports are not. `context.md` holds the requirements; this file says how we
+Everything from intake through situation reports is implemented. Logistics routing is not. `context.md` holds the requirements; this file says how we
 intend to meet them.
 
 ## Shape
