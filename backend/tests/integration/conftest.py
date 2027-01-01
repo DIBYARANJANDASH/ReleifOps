@@ -16,6 +16,7 @@ if not (make_url(TEST_URL).database or "").endswith("_test"):
     raise RuntimeError("refusing to run: the test database name must end in _test")
 os.environ["RELIEFOPS_DATABASE_URL"] = TEST_URL
 
+from app.config import get_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_engine, session_factory  # noqa: E402
 from app.domain.enums import Role  # noqa: E402
@@ -39,6 +40,14 @@ def clean_database(alembic_config):
     tables = ", ".join(Base.metadata.tables)
     with get_engine().begin() as connection:
         connection.execute(text(f"TRUNCATE {tables} CASCADE"))
+
+
+@pytest.fixture(autouse=True)
+def evidence_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("RELIEFOPS_STORAGE_DIR", str(tmp_path / "evidence"))
+    get_settings.cache_clear()
+    yield tmp_path / "evidence"
+    get_settings.cache_clear()
 
 
 @pytest.fixture

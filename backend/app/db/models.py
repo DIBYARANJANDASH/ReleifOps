@@ -4,9 +4,18 @@ from enum import StrEnum
 from typing import Any
 
 from geoalchemy2 import Geography, WKBElement
-from sqlalchemy import ARRAY, CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import (
+    ARRAY,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db.base import Base, Record, Tenant, member_fk, one_of, scoped_fk, scoped_unique
 from app.domain.enums import (
@@ -108,11 +117,19 @@ class Report(Tenant, Base):
     observed_at: Mapped[datetime | None] = mapped_column(Time)
     status: Mapped[str] = mapped_column(String(40), default=ReportStatus.RECEIVED)
     idempotency_key: Mapped[str] = mapped_column(String(100))
+    # Tells a retried submission apart from a different report reusing the key.
+    content_hash: Mapped[str] = mapped_column(String(64), server_default="")
+    latitude: Mapped[float | None] = column_property(func.ST_Y(func.geometry(location)))
+    longitude: Mapped[float | None] = column_property(func.ST_X(func.geometry(location)))
 
 
 class EvidenceAsset(Tenant, Base):
     __tablename__ = "evidence_assets"
-    __table_args__ = (scoped_unique(), scoped_fk("report_id", "reports"))
+    __table_args__ = (
+        scoped_unique(),
+        scoped_fk("report_id", "reports"),
+        UniqueConstraint("report_id", "sha256"),  # the same file is stored once per report
+    )
     report_id: Mapped[uuid.UUID] = mapped_column(index=True)
     storage_key: Mapped[str] = mapped_column(String(500), unique=True)
     content_type: Mapped[str] = mapped_column(String(100))
@@ -269,5 +286,6 @@ class Job(Tenant, Base):
     workflow_version: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default=JobStatus.QUEUED, index=True)
     attempts: Mapped[int] = mapped_column(default=0)
+    # Queued: not before this time. Running: the lease ends at this time.
     run_after: Mapped[datetime] = mapped_column(Time)
     last_error: Mapped[str | None] = mapped_column(Text)

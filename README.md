@@ -3,7 +3,7 @@
 A human-supervised disaster-relief coordination platform. It supports decisions; it never
 verifies incidents, dispatches resources or publishes reports on its own.
 
-**Status:** backend foundation (milestone 2 of 8). There is no frontend or AI processing yet.
+**Status:** report intake (milestone 3 of 8). There is no frontend or AI processing yet.
 
 | Read | For |
 |---|---|

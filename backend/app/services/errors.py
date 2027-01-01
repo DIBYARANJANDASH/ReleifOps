@@ -25,5 +25,13 @@ class NotFound(ServiceError):
     status, code = 404, "not_found"
 
 
+class TooLarge(ServiceError):
+    status, code = 413, "too_large"
+
+
+class UnsupportedFile(ServiceError):
+    status, code = 415, "unsupported_file"
+
+
 class Conflict(ServiceError):
     status, code = 409, "conflict"

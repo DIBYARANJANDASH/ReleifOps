@@ -1,7 +1,9 @@
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from pydantic import AwareDatetime, Field, field_validator
 
+from app.domain.enums import ReportStatus
 from app.schemas.common import Contract, GeoPoint
 
 MAX_REPORT_CHARS = 10_000
@@ -22,3 +24,25 @@ class ReportSubmission(Contract):
         if value is not None and value > datetime.now(UTC) + CLOCK_SKEW:
             raise ValueError("observed_at is in the future")
         return value
+
+
+class EvidenceView(Contract):
+    id: UUID
+    content_type: str
+    size_bytes: int
+    sha256: str
+    created_at: AwareDatetime
+
+
+class ReportView(Contract):
+    """Content as reported. Nothing here has been verified."""
+
+    id: UUID
+    reporter_id: UUID
+    status: ReportStatus
+    text: str
+    location: GeoPoint | None
+    location_description: str | None
+    observed_at: AwareDatetime | None
+    created_at: AwareDatetime
+    evidence: list[EvidenceView] = []

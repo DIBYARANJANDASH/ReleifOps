@@ -4,7 +4,8 @@ Repository discovery, 2027-01-01. The tables below describe the repository as fo
 
 **Since then:** milestone 1 added `backend/` (contracts and domain logic, with unit tests).
 Milestone 2 added the API foundation, database, authentication, user administration and audit.
-Still missing: report, incident and resource APIs, agents, workflows and frontend.
+Milestone 3 added report and evidence intake and the background worker.
+Still missing: incident and resource APIs, agents, workflows and frontend.
 
 ## Repository
 

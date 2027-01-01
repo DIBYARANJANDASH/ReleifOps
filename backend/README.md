@@ -1,7 +1,7 @@
 # ReliefOps backend
 
-So far: contracts, domain logic, database, login, user administration and audit trail.
-Report, incident and resource APIs are not built yet.
+So far: contracts, domain logic, database, login, user administration, audit trail, report and
+evidence intake, and the worker. Incident and resource APIs are not built yet.
 
 From this folder, with a Python 3.12+ virtual environment active and the database running
 (see `../docs/LOCAL_DATABASE.md`):
@@ -11,7 +11,10 @@ pip install -e ".[dev]"
 alembic upgrade head
 python -m app.cli create-org --name "My Org" --admin-email you@example.org --admin-name "You"
 uvicorn app.main:app --reload --no-access-log
+python -m app.worker          # in a second terminal
 ```
+
+Evidence is stored in `%LOCALAPPDATA%\ReliefOps\evidence` (`RELIEFOPS_STORAGE_DIR` to change).
 
 Interactive API docs: http://localhost:8000/docs
 

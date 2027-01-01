@@ -1,6 +1,7 @@
 # Architecture (proposed)
 
-`domain/`, `schemas/`, `db/` and the identity and audit parts of `services/` and `api/` are implemented. `context.md` holds the requirements; this file says how we
+`domain/`, `schemas/`, `db/`, `worker/`, storage, and the identity, audit and report parts of
+`services/` and `api/` are implemented. `context.md` holds the requirements; this file says how we
 intend to meet them.
 
 ## Shape

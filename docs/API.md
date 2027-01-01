@@ -17,10 +17,24 @@ the CSRF cookie's value in the `X-CSRF-Token` header.
 | `POST /api/v1/admin/users` | admin | `email`, `display_name`, `password` (12+), `roles`, `reason` |
 | `PATCH /api/v1/admin/users/{id}` | admin | `roles`, `active`, `reason` |
 | `GET /api/v1/admin/audit-events` | admin | newest first |
+| `POST /api/v1/reports` | any role | needs `Idempotency-Key` (8-100 of `A-Z a-z 0-9 _ -`). `201` new, `200` same report again, `409` key reused |
+| `GET /api/v1/reports` | any role | coordinators and admins see all, others their own. `status`, `limit`, `offset` |
+| `GET /api/v1/reports/{id}` | reporter, coordinator, admin | includes evidence list |
+| `POST /api/v1/reports/{id}/evidence` | reporter, coordinator | multipart field `file`. `200` if the file is already attached |
+| `GET /api/v1/evidence/{id}` | as for the report | always a download |
 | `GET /health`, `GET /health/ready` | anyone | liveness; database reachable |
+
+## Reports and evidence
+
+Report body: `text` (required, up to 10,000 characters), `location` `{latitude, longitude}`,
+`location_description`, `observed_at` (with time zone). Reuse the same `Idempotency-Key` when
+retrying a submission. New reports are `received`; the worker moves them to `needs_review`.
+
+Evidence: JPEG, PNG, WebP, PDF or plain text, decided from the content; 10 MB and 10 files per
+report. Request bodies other than uploads are limited to 128 KB.
 
 ## Errors
 
 `{"error": {"code", "message", ...}}` with status `401` not signed in, `403` not allowed or bad
 CSRF token, `404` missing (including another organization's record), `409` conflict,
-`422` invalid input (`fields` lists the problems; submitted values are not echoed).
+`413` too large, `415` file type not accepted, `422` invalid input (`fields` lists the problems; submitted values are not echoed).

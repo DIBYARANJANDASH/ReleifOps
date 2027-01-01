@@ -9,7 +9,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.api.deps import Db
-from app.api.v1 import admin, auth
+from app.api.limits import BodyLimit
+from app.api.v1 import admin, auth, reports
+from app.config import get_settings
 from app.services.errors import ServiceError
 
 log = logging.getLogger("app.requests")
@@ -27,6 +29,7 @@ def _configure_logging() -> None:
 def create_app() -> FastAPI:
     _configure_logging()
     app = FastAPI(title="ReliefOps API", version="0.1.0")
+    app.add_middleware(BodyLimit, upload_limit=get_settings().max_evidence_bytes)
 
     @app.middleware("http")
     async def request_log(
@@ -72,6 +75,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
+    app.include_router(reports.router, prefix="/api/v1")
     return app
 
 
