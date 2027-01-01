@@ -7,6 +7,7 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from app.domain.enums import AllocationStatus, IncidentStatus, SituationReportStatus
 from app.schemas.common import Contract
+from app.schemas.incidents import IncidentFields
 
 Reason = Field(min_length=3, max_length=2000)
 
@@ -16,17 +17,22 @@ class ReviewAction(StrEnum):
     LINK_TO_INCIDENT = "link_to_incident"
     REQUEST_CLARIFICATION = "request_clarification"
     REJECT = "reject"
+    REOPEN = "reopen"  # undo a rejection
 
 
 class ReportReview(Contract):
     action: ReviewAction
     incident_id: UUID | None = None
+    # The reviewer's own version of the facts. Without it, the machine draft is used.
+    incident: IncidentFields | None = None
     reason: str = Reason
 
     @model_validator(mode="after")
     def incident_id_matches_action(self) -> "ReportReview":
         if (self.action is ReviewAction.LINK_TO_INCIDENT) != (self.incident_id is not None):
             raise ValueError("incident_id is required for link_to_incident, and only for it")
+        if self.incident is not None and self.action is not ReviewAction.CREATE_INCIDENT:
+            raise ValueError("incident is only for create_incident")
         return self
 
 

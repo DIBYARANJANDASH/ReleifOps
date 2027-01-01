@@ -1,8 +1,9 @@
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,8 +13,16 @@ def _default_storage() -> Path:
     return Path(base) / "ReliefOps/evidence"
 
 
+def secrets_file() -> Path:
+    """For the API key: outside the project, so it is not synced or committed."""
+    return _default_storage().parent / "secrets.env"
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="RELIEFOPS_", env_file=".env", extra="ignore")
+    # Later files win; real environment variables win over both.
+    model_config = SettingsConfigDict(
+        env_prefix="RELIEFOPS_", env_file=(".env", secrets_file()), extra="ignore"
+    )
 
     # No password here: libpq reads it from pgpass.
     database_url: str = "postgresql+psycopg://reliefops@localhost:5432/reliefops"
@@ -26,6 +35,12 @@ class Settings(BaseSettings):
     max_evidence_per_report: int = 10
     job_max_attempts: int = 3
     job_lease_seconds: int = 300
+    # "fake" is keyword matching that runs locally and sends nothing anywhere.
+    llm_provider: Literal["fake", "gemini", "openai"] = "fake"
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = ""
+    llm_timeout_seconds: float = 30.0
+    llm_max_attempts: int = 3
 
 
 @lru_cache

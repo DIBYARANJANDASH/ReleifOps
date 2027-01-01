@@ -45,6 +45,8 @@ def clean_database(alembic_config):
 @pytest.fixture(autouse=True)
 def evidence_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("RELIEFOPS_STORAGE_DIR", str(tmp_path / "evidence"))
+    # Tests must never call a real model, whatever the local secrets file says.
+    monkeypatch.setenv("RELIEFOPS_LLM_PROVIDER", "fake")
     get_settings.cache_clear()
     yield tmp_path / "evidence"
     get_settings.cache_clear()

@@ -1,7 +1,8 @@
 # ReliefOps backend
 
 So far: contracts, domain logic, database, login, user administration, audit trail, report and
-evidence intake, and the worker. Incident and resource APIs are not built yet.
+evidence intake, the worker, AI drafting (see `../docs/AI.md`), review, verification and risk
+assessment. Resource and situation report APIs are not built yet.
 
 From this folder, with a Python 3.12+ virtual environment active and the database running
 (see `../docs/LOCAL_DATABASE.md`):

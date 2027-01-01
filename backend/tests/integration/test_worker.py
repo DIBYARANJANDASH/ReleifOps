@@ -6,11 +6,19 @@ from sqlalchemy import select, update
 from app.config import get_settings
 from app.db.models import Job, Report
 from app.db.session import session_factory
+from app.providers.llm import FakeLLM
+from app.providers.storage import LocalStorage
 from app.services.reports import INTAKE_JOB
-from app.worker.intake import handle_intake
+from app.worker.intake import make_intake_handler
 from app.worker.queue import claim_next, run_one
 
 from .test_reports import people, submit  # noqa: F401  fixture reuse
+
+
+def handle_intake(db, claim):
+    settings = get_settings()
+    make_intake_handler(FakeLLM(), LocalStorage(settings.storage_dir), settings)(db, claim)
+
 
 HANDLERS = {INTAKE_JOB: handle_intake}
 
@@ -31,7 +39,7 @@ def make_due(db):
 
 
 def broken(db, claim):
-    handle_intake(db, claim)  # partial work that must be rolled back
+    handle_intake(db, claim)  # the unfinished work must be rolled back
     raise TimeoutError("report text must not be stored: bridge")
 
 
@@ -58,7 +66,7 @@ def test_running_the_job_again_changes_nothing(queued):
 def test_failure_is_retried_later_then_given_up(queued):
     handlers = {INTAKE_JOB: broken}
     run(handlers)
-    assert state(queued) == ("queued", 1, "received")
+    assert state(queued) == ("queued", 1, "processing")
     assert run(handlers) is False  # waiting for the backoff
     for _ in range(2):
         make_due(queued)
@@ -92,7 +100,7 @@ def test_a_worker_that_lost_its_lease_cannot_overwrite_the_result(queued):
         handle_intake(db, claim)
 
     run({INTAKE_JOB: slow})
-    assert state(queued) == ("running", 2, "received")
+    assert state(queued) == ("running", 2, "processing")
 
 
 def test_two_workers_cannot_claim_the_same_job(queued):

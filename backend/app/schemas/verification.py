@@ -4,8 +4,9 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field
 
-from app.domain.enums import AccessConstraint, DamageLevel, IncidentType
+from app.domain.enums import AccessConstraint, DamageLevel, IncidentType, Provenance
 from app.schemas.common import Contract, GeoPoint
+from app.schemas.intelligence import AnalysisOutcome, IncidentDraft
 
 
 class ComparableRecord(Contract):
@@ -33,3 +34,18 @@ class DuplicateCandidate(Contract):
     distance_m: float | None
     hours_apart: float | None
     conflicts: list[Conflict]
+
+
+class AnalysisView(Contract):
+    """Machine suggestions for a reviewer. Nothing here is verified."""
+
+    report_id: UUID
+    outcome: AnalysisOutcome | None  # None: not processed yet
+    provider: str | None
+    analysed_at: AwareDatetime | None
+    provenance: Provenance = Provenance.EXTRACTED
+    draft: IncidentDraft | None
+    missing_information: list[str]
+    unanalysed_evidence_ids: list[UUID]
+    duplicate_incidents: list[DuplicateCandidate]
+    duplicate_reports: list[DuplicateCandidate]

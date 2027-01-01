@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from app.api.deps import Db
 from app.api.limits import BodyLimit
-from app.api.v1 import admin, auth, reports
+from app.api.v1 import admin, auth, incidents, reports
 from app.config import get_settings
 from app.services.errors import ServiceError
 
@@ -76,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
     app.include_router(reports.router, prefix="/api/v1")
+    app.include_router(incidents.router, prefix="/api/v1")
     return app
 
 

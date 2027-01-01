@@ -30,6 +30,7 @@ from app.domain.enums import (
     SituationReportStatus,
     Urgency,
 )
+from app.schemas.intelligence import AnalysisOutcome
 
 Point = Geography(geometry_type="POINT", srid=4326, spatial_index=True)
 Time = DateTime(timezone=True)
@@ -123,6 +124,24 @@ class Report(Tenant, Base):
     longitude: Mapped[float | None] = column_property(func.ST_X(func.geometry(location)))
 
 
+class ReportAnalysis(Tenant, Base):
+    """What was extracted, kept apart from the report as received."""
+
+    __tablename__ = "report_analyses"
+    __table_args__ = (
+        UniqueConstraint("report_id", "workflow_version"),
+        scoped_fk("report_id", "reports"),
+        one_of("outcome", AnalysisOutcome),
+    )
+    report_id: Mapped[uuid.UUID]
+    workflow_version: Mapped[str] = mapped_column(String(20))
+    outcome: Mapped[str] = mapped_column(String(20))
+    provider: Mapped[str] = mapped_column(String(100))
+    draft: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    evidence_ids: Mapped[list[str]] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(String(100))
+
+
 class EvidenceAsset(Tenant, Base):
     __tablename__ = "evidence_assets"
     __table_args__ = (
@@ -159,6 +178,8 @@ class Incident(Tenant, Base):
     access: Mapped[str | None] = mapped_column(String(40))
     status: Mapped[str] = mapped_column(String(40), default=IncidentStatus.UNVERIFIED)
     version: Mapped[int] = mapped_column(default=1)
+    latitude: Mapped[float | None] = column_property(func.ST_Y(func.geometry(location)))
+    longitude: Mapped[float | None] = column_property(func.ST_X(func.geometry(location)))
 
     __mapper_args__ = {"version_id_col": version}
 

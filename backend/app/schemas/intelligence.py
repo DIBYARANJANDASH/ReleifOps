@@ -67,3 +67,8 @@ class IncidentDraft(Contract):
         if not self.needs:
             missing.append("needs")
         return missing
+
+
+class AnalysisOutcome(StrEnum):
+    DRAFTED = "drafted"
+    FAILED = "failed"  # extraction gave up: a person fills in the incident

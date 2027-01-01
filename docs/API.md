@@ -22,6 +22,11 @@ the CSRF cookie's value in the `X-CSRF-Token` header.
 | `GET /api/v1/reports/{id}` | reporter, coordinator, admin | includes evidence list |
 | `POST /api/v1/reports/{id}/evidence` | reporter, coordinator | multipart field `file`. `200` if the file is already attached |
 | `GET /api/v1/evidence/{id}` | as for the report | always a download |
+| `GET /api/v1/reports/{id}/analysis` | coordinator | machine draft, missing fields, possible duplicates |
+| `POST /api/v1/reports/{id}/review` | coordinator | `action`, `reason`, `incident_id` (to link), `incident` (your own facts) |
+| `GET /api/v1/incidents`, `GET /api/v1/incidents/{id}` | coordinator, resource manager, admin | `status`, `limit`, `offset` |
+| `POST /api/v1/incidents/{id}/verification` | coordinator | `status`, `reason` |
+| `POST /api/v1/incidents/{id}/risk-assessments` | coordinator | scores the incident with the current ruleset |
 | `GET /health`, `GET /health/ready` | anyone | liveness; database reachable |
 
 ## Reports and evidence
@@ -32,6 +37,12 @@ retrying a submission. New reports are `received`; the worker moves them to `nee
 
 Evidence: JPEG, PNG, WebP, PDF or plain text, decided from the content; 10 MB and 10 files per
 report. Request bodies other than uploads are limited to 128 KB.
+
+## Review
+
+Actions: `create_incident`, `link_to_incident`, `request_clarification`, `reject`, `reopen`
+(undo a rejection). A new incident is always `unverified`; verifying it is a separate call.
+Duplicate suggestions carry a similarity score and any conflicting facts. They are hints.
 
 ## Errors
 

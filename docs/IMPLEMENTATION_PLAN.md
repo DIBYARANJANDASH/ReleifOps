@@ -8,7 +8,7 @@ is not complete until its tests have run against a real PostgreSQL + PostGIS.
 | 1 | Contracts and domain core (**done**) | Pydantic schemas, enums, state machines, permission matrix, risk rules, duplicate scoring, allocation optimizer | Unit tests pass, including insufficient resources, stale inventory and missing data | Python only |
 | 2 | Foundation (**done**) | FastAPI, models, migrations, auth, organization scope, audit events | API, database and cross-organization tests pass | PostgreSQL + PostGIS |
 | 3 | Report intake (**done**) | Report and evidence APIs, jobs table, worker | Malformed, oversized and repeated submissions are handled | 2 |
-| 4 | Intelligence and verification | Report Intelligence and Verification agents, LangGraph workflow, review and verify APIs | Timeout, invalid LLM output, prompt injection, duplicate and repeated-run tests pass | 3 |
+| 4 | Intelligence and verification (**done**) | Report Intelligence and Verification agents, LangGraph workflow, review and verify APIs | Timeout, invalid LLM output, prompt injection, duplicate and repeated-run tests pass | 3 |
 | 5 | Frontend core | Shell, login, report form, Incident Desk with synced map, detail, Verification Workspace | Component tests and one end-to-end flow pass | Node, 4 |
 | 6 | Resources and allocation | Inventory, needs, proposals, approval, Resource Center, Allocation Planning | Approval and stale-inventory tests pass | 5 |
 | 7 | Situation reports | Source-linked drafts, approval, export | Every claim has a source; unapproved drafts cannot be exported | 6 |

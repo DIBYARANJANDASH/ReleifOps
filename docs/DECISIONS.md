@@ -13,7 +13,10 @@
 | 9 | All core tables created in the first migration | Parallel work can rely on one schema; later changes are new migrations | - |
 | 10 | Local PostgreSQL without a Windows service | Low memory on the development machine | Deployment |
 | 11 | A report and its job are committed together | A stored report cannot be forgotten by the worker | A cloud queue replaces the table (then use an outbox) |
-| 12 | Until milestone 4 the worker only moves reports to `needs_review` | Reports reach a person without AI | Milestone 4 |
+| 12 | When extraction fails, the report goes to a person at once | An emergency report must not wait on a model outage | Reprocessing is wanted |
+| 14 | No persistent LangGraph checkpoints (differs from `context.md`) | The graph is one step and safe to rerun; checkpoints would keep a second copy of report text | The graph gains expensive or multi-step work |
+| 15 | Duplicates are computed when the reviewer opens a report, not stored | Always reflects current records | It is too slow |
+| 16 | Gemini and OpenAI are called over REST without vendor SDKs | Two small adapters, easy to test | Streaming or other features are needed |
 | 13 | Uploads are checked by content, kept unchanged and served only as downloads | Original evidence is preserved | See the gaps below |
 
 Not built yet: password change and reset, invitations, rate limits.
@@ -23,4 +26,5 @@ Not built yet: password change and reset, invitations, rate limits.
 - No malware scanning. Type checks do not show a PDF or image is safe to open.
 - Photos keep their metadata, which can include the exact GPS position and device.
 - Evidence files are not encrypted by the application.
-- Evidence added after a report is processed does not trigger reprocessing (milestone 4).
+- Evidence added after processing is not re-read; the analysis lists it as unanalysed.
+- Images and PDFs are not read (no OCR).

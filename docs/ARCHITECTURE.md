@@ -1,7 +1,7 @@
 # Architecture (proposed)
 
-`domain/`, `schemas/`, `db/`, `worker/`, storage, and the identity, audit and report parts of
-`services/` and `api/` are implemented. `context.md` holds the requirements; this file says how we
+Everything for intake through verification is implemented. Resources, allocation, logistics,
+situation reports and the frontend are not. `context.md` holds the requirements; this file says how we
 intend to meet them.
 
 ## Shape
@@ -60,8 +60,8 @@ docs/
 
 Workflows do not stay paused waiting for people. The intake graph ends with the report in
 `needs_review`, and that state lives in PostgreSQL. A human decision is an ordinary,
-authorized API call, which may enqueue the next job. LangGraph checkpoints are used to resume
-a run after a failure or retry. No agent or workflow node can call an approval service.
+authorized API call, which may enqueue the next job. A failed run is repeated by the job
+retry; there are no persistent checkpoints yet (DECISIONS.md, 14). No agent or workflow node can call an approval service.
 
 ## Idempotency
 
