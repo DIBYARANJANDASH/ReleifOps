@@ -1,7 +1,7 @@
 # ReliefOps web app
 
-Sign-in, report form, Incident Desk with map, incident detail, Verification Workspace, Resource
-Center, Allocation Planning and Situation Reports.
+Sign-in, Overview, report form, Incident Desk with map, incident detail, Verification Workspace,
+Resource Center, Allocation Planning, Situation Reports and Administration.
 
 Start the database, API and worker first (see `../backend/README.md`). Then, from this folder.
 In PowerShell use `npm.cmd` if `npm` is blocked by the execution policy.

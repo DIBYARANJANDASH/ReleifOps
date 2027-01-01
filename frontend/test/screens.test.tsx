@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import type { Incident, Report } from "../src/api/types";
 import type { Pin } from "../src/components/Map";
+import { Administration } from "../src/pages/Administration";
 import { Allocation } from "../src/pages/Allocation";
+import { Overview as OverviewPage } from "../src/pages/Overview";
 import { IncidentDesk } from "../src/pages/IncidentDesk";
 import { Login } from "../src/pages/Login";
 import { Reports } from "../src/pages/Reports";
@@ -242,5 +244,32 @@ describe("Situation Reports", () => {
   it("blocks approval of an outdated draft", async () => {
     const draft = await open("draft", ["i1"]);
     expect(within(draft).getByRole("button", { name: "Approve report" })).toBeDisabled();
+  });
+});
+
+describe("Overview and Administration", () => {
+  it("shows shortages and priority incidents", async () => {
+    signedIn.roles = ["coordinator"];
+    server((c) => (c.path === "/overview" ? [200, {
+      incidents_by_status: { verified: 1, unverified: 2 }, reports_awaiting_review: 4, reports_processing: 0,
+      priority_incidents: [{ id: "i1", incident_type: "flood", description: "Flooded ward", status: "unverified", band: "critical" }],
+      shortages: [{ resource_type: "food", needed: 30, available: 5 }], recent_activity: [],
+    }] : [200, []]));
+    show(<OverviewPage />);
+    expect(await screen.findByText("Food: 30 needed, 5 available")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Flooded ward" })).toHaveAttribute("href", "/incidents/i1");
+    expect(screen.getByText("Unverified", { selector: "span" })).toBeInTheDocument();
+  });
+
+  it("needs a reason before deactivating someone", async () => {
+    const user = { id: "u2", email: "v@a.org", display_name: "Vera", roles: ["volunteer"], active: true };
+    const calls = server((c) => (c.path.startsWith("/admin/users?") ? [200, [user]] : [200, []]));
+    show(<Administration />);
+    await userEvent.click(await screen.findByRole("button", { name: "Deactivate" }));
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Reason/), "left the team");
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
+    expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ active: false, reason: "left the team" });
   });
 });

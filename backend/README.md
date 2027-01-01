@@ -2,7 +2,7 @@
 
 So far: contracts, domain logic, database, login, user administration, audit trail, report and
 evidence intake, the worker, AI drafting (see `../docs/AI.md`), review, verification, risk
-assessment, inventory, allocation and situation reports.
+assessment, inventory, allocation, situation reports, overview, route estimates and metrics.
 
 From this folder, with a Python 3.12+ virtual environment active and the database running
 (see `../docs/LOCAL_DATABASE.md`):

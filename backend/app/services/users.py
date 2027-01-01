@@ -134,6 +134,18 @@ def update_user(db: Session, actor: Principal, user_id: UUID, data: UserUpdate) 
         raise NotFound("Not found.")
     user, membership = row
     before = _state(membership)
+    if data.password is not None:
+        elsewhere = db.scalar(
+            select(Membership.id).where(
+                Membership.user_id == user_id,
+                Membership.organization_id != actor.organization_id,
+            )
+        )
+        if elsewhere:
+            # Resetting it would hand this admin the person's other organization.
+            raise Conflict("This account belongs to another organization too.")
+        user.password_hash = hasher.hash(data.password)
+        user.failed_logins, user.locked_until = 0, None
     if data.roles is not None:
         membership.roles = [r.value for r in data.roles]
     if data.active is not None:
@@ -152,7 +164,7 @@ def update_user(db: Session, actor: Principal, user_id: UUID, data: UserUpdate) 
     if not admins:
         db.rollback()
         raise Conflict("An organization needs at least one active admin.")
-    if not membership.active:
+    if not membership.active or data.password is not None:
         db.execute(
             delete(AuthSession).where(
                 AuthSession.organization_id == actor.organization_id,
@@ -167,7 +179,7 @@ def update_user(db: Session, actor: Principal, user_id: UUID, data: UserUpdate) 
         target_type="user",
         target_id=user_id,
         previous_state=before,
-        new_state=_state(membership),
+        new_state=_state(membership) + (" password reset" if data.password else ""),
         reason=data.reason,
     )
     db.commit()

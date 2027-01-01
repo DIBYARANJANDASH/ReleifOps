@@ -9,7 +9,7 @@
 | 5 | Another organization's record returns `404` | Does not confirm that it exists | - |
 | 6 | No public sign-up; organizations are created from the command line | Smaller attack surface | Onboarding is needed |
 | 7 | An admin cannot add an email that already has an account | Joining a second organization needs that person's consent | Invitations are built. Until then the `409` reveals that an email is registered |
-| 8 | Account locks after 5 failed logins for 15 minutes | Slows guessing. It also lets someone lock another person out | Per-address rate limiting is added |
+| 8 | Account locks after 5 failed logins for 15 minutes | Slows guessing. It also lets someone lock another person out | Multi-factor sign-in is added |
 | 9 | All core tables created in the first migration | Parallel work can rely on one schema; later changes are new migrations | - |
 | 10 | Local PostgreSQL without a Windows service | Low memory on the development machine | Deployment |
 | 11 | A report and its job are committed together | A stored report cannot be forgotten by the worker | A cloud queue replaces the table (then use an outbox) |
@@ -36,7 +36,14 @@ as written: check them before approving. Export is Markdown only.
 **Planning limits:** one plan per request; no maximum distance, so far-away stock can be proposed;
 no road routing; at most 500 needs and 500 inventory records at once.
 
-Not built yet: password change and reset, invitations, rate limits.
+| # | Decision | Reason | Revisit when |
+|---|---|---|---|
+| 24 | Rate limits are kept in memory per process | No extra service to run | More than one API instance matters |
+| 25 | Priority is calculated when an incident is created | A new incident should not sit unranked | - |
+| 26 | The API can serve the built web app | One origin and one image; cookies stay `SameSite=Strict` | A CDN is wanted |
+| 27 | The demo forces the keyword matcher unless asked | Repeatable, free, sends nothing outside | - |
+
+Not built: invitations and self-service password reset.
 
 **Evidence gaps to close before real use**
 

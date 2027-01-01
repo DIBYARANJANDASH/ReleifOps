@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -41,6 +41,23 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_timeout_seconds: float = 30.0
     llm_max_attempts: int = 3
+    # Limits are counted per process.
+    logins_per_minute: int = 10  # per address and email; ten times this per address
+    submissions_per_hour: int = 120  # reports plus uploads, per user
+    api_docs: bool = True  # turn off in production
+    static_dir: Path | None = None  # the built web app, when the API serves it
+
+    @field_validator("static_dir", mode="before")
+    @classmethod
+    def empty_means_none(cls, value: object) -> object:
+        return value or None
+
+    storage_backend: Literal["local", "gcs"] = "local"
+    gcs_bucket: str = ""
+    osrm_url: str = ""  # empty: straight-line estimates only
+    metrics_token: SecretStr = SecretStr("")  # empty: /metrics is not served
+    worker_metrics_port: int = 0  # 0: off
+    otlp_endpoint: str = ""  # empty: no traces are sent
 
 
 @lru_cache

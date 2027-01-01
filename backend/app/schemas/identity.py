@@ -43,6 +43,7 @@ class NewUser(Contract):
 class UserUpdate(Contract):
     roles: list[Role] | None = Field(default=None, min_length=1)
     active: bool | None = None
+    password: NewPassword | None = None  # an admin reset
     reason: str = Reason
 
     @field_validator("roles")
@@ -75,3 +76,8 @@ class AuditView(Contract):
     previous_state: str | None
     new_state: str
     reason: str
+
+
+class PasswordChange(Contract):
+    current_password: Password
+    new_password: NewPassword

@@ -3,12 +3,44 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../api/client";
-import type { Incident, Proposal, Resource } from "../api/types";
+import type { Incident, Proposal, Resource, RouteResult } from "../api/types";
 import { can, useAuth } from "../auth";
 import { Needs, Tasks } from "../components/Supply";
 import { Badge, Confirm, ErrorNote, label, Priority, when } from "../components/ui";
 
 const key = (needId: string, stockId: string) => `${needId}|${stockId}`;
+
+function RouteInfo({ resourceId, incidentId }: { resourceId: string; incidentId: string }) {
+  const [result, setResult] = useState<RouteResult | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const load = async () => {
+    setError(null);
+    try {
+      setResult(await api<RouteResult>("/logistics/routes", {
+        method: "POST", body: { resource_id: resourceId, incident_id: incidentId },
+      }));
+    } catch (e) {
+      setError(e as Error);
+    }
+  };
+  return (
+    <span className="block text-xs">
+      <button type="button" className="underline" onClick={load}>Route</button>
+      <ErrorNote error={error} />
+      {result && (
+        <span className="block">
+          {result.routes.map((r, i) => (
+            <span key={i} className="block">
+              {result.estimated ? "≈ " : ""}{(r.distance_m / 1000).toFixed(1)} km
+              {r.duration_s !== null && `, ${Math.round(r.duration_s / 60)} min`}
+            </span>
+          ))}
+          {result.provider}, {when(result.retrieved_at)}. {result.disclaimer}
+        </span>
+      )}
+    </span>
+  );
+}
 
 function Plan({ proposal }: { proposal: Proposal }) {
   const { me } = useAuth();
@@ -60,7 +92,10 @@ function Plan({ proposal }: { proposal: Proposal }) {
               </td>
               <td>{label(need(l.need_id).resource_type)}</td>
               <td>{stock(l.stock_id).depot_name}</td>
-              <td>{l.distance_m === null ? "Unknown" : `≈ ${(l.distance_m / 1000).toFixed(1)} km`}</td>
+              <td>
+                {l.distance_m === null ? "Unknown" : `≈ ${(l.distance_m / 1000).toFixed(1)} km`}
+                <RouteInfo resourceId={l.stock_id} incidentId={need(l.need_id).incident_id} />
+              </td>
               <td>
                 {open && can.plan(me.user.roles) ? (
                   <input className="w-24" type="number" min={0} aria-label={`Quantity from ${stock(l.stock_id).depot_name} for ${label(need(l.need_id).resource_type)}`}

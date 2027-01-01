@@ -9,7 +9,9 @@ Milestone 4 added the intake workflow, two agents, review, verification and risk
 Milestone 5 added the web app: sign-in, reports, Incident Desk, detail and verification.
 Milestone 6 added inventory, needs, allocation proposals, approval and tasks.
 Milestone 7 added situation report drafts, approval and export.
-Still missing: overview and administration screens, and hardening.
+Milestone 8 added overview and administration screens, route estimates, metrics, rate limits,
+the demo script, a security review and untried deployment files.
+Not done: deployment, trials of real AI or routing services, and the gaps in `SECURITY.md`.
 
 ## Repository
 

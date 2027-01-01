@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import AwareDatetime, Field
 
 from app.schemas.common import Contract, GeoPoint
@@ -20,3 +22,10 @@ class RouteResult(Contract):
     retrieved_at: AwareDatetime
     estimated: bool
     disclaimer: str = "Route data does not guarantee that a road is passable or safe."
+
+
+class RouteQuery(Contract):
+    """Records, not coordinates: a caller cannot use this to probe arbitrary places."""
+
+    resource_id: UUID
+    incident_id: UUID

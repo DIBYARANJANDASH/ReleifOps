@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from app.providers.llm import LLM, LLMError
 from app.schemas.intelligence import IncidentDraft, QualityFlag, ReportIntelligenceInput
+from app.telemetry import EXTRACTIONS, tracer
 
 log = logging.getLogger(__name__)
 
@@ -79,12 +80,17 @@ def extract(
     for attempt in range(1, attempts + 1):
         started = time.perf_counter()
         try:
-            draft = IncidentDraft.model_validate_json(llm.complete(system, user))
+            with tracer.start_as_current_span("llm.extract") as span:
+                span.set_attribute("llm.provider", llm.name)
+                span.set_attribute("llm.attempt", attempt)
+                reply = llm.complete(system, user)
+            draft = IncidentDraft.model_validate_json(reply)
         except LLMError as error:
             reason = type(error).__name__
         except ValidationError:
             reason = "InvalidResponse"
         else:
+            EXTRACTIONS.labels("ok").inc()
             log.info(
                 "extraction ok report_id=%s provider=%s attempt=%s ms=%.0f",
                 data.report_id,
@@ -102,4 +108,5 @@ def extract(
         )
         if attempt < attempts:
             sleep(2 ** (attempt - 1))
+    EXTRACTIONS.labels("failed").inc()
     raise ExtractionFailed(reason)

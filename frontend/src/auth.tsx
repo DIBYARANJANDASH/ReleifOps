@@ -7,6 +7,7 @@ import { Login } from "./pages/Login";
 
 // These only decide what to show. The server enforces every permission.
 export const can = {
+  admin: (roles: Role[]) => roles.includes("admin"),
   editInventory: (roles: Role[]) => roles.includes("resource_manager"),
   plan: (roles: Role[]) => roles.some((r) => r === "coordinator" || r === "resource_manager"),
   approveAllocation: (roles: Role[]) => roles.includes("resource_manager"),

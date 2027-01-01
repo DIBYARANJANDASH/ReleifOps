@@ -11,6 +11,7 @@ export const env = {
   RELIEFOPS_STORAGE_DIR: path.join(tmpdir(), "reliefops-e2e-evidence"),
   RELIEFOPS_LLM_PROVIDER: "fake",
   API_PORT: "8010",
+  RELIEFOPS_LOGINS_PER_MINUTE: "100",
 };
 
 export default defineConfig({

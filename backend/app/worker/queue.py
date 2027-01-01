@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app import telemetry
 from app.config import Settings
 from app.db.models import Job, JobStatus, Report
 from app.domain import state_machines as sm
@@ -91,7 +92,9 @@ def run_one(
     if claim is None:
         return False
     try:
-        with sessions() as db:
+        with telemetry.tracer.start_as_current_span("job") as span, sessions() as db:
+            span.set_attribute("job.id", str(claim.job_id))
+            span.set_attribute("job.attempt", claim.attempt)
             handlers[claim.kind](db, claim)
             job = _still_ours(db, claim)
             if job is None:
@@ -99,10 +102,12 @@ def run_one(
                 return True
             job.status, job.last_error = JobStatus.SUCCEEDED, None
             db.commit()
+        telemetry.JOBS.labels("succeeded").inc()
         log.info("job succeeded job_id=%s report_id=%s", claim.job_id, claim.report_id)
     except Exception as error:
         # Only the error's type is kept: messages can quote report text.
         name = type(error).__name__
+        telemetry.JOBS.labels("error").inc()
         with sessions() as db:
             job = _still_ours(db, claim)
             if job is None:

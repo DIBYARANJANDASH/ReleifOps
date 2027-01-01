@@ -133,6 +133,13 @@ def verify_incident(
 def assess(db: Session, actor: Principal, incident_id: uuid.UUID) -> RiskAssessmentResult:
     actor.require(Permission.VERIFY_INCIDENT)
     incident = _locked(db, actor, incident_id)
+    result = record_assessment(db, incident)
+    db.commit()
+    return result
+
+
+def record_assessment(db: Session, incident: Incident) -> RiskAssessmentResult:
+    """Adds the current priority to the caller's transaction."""
     result = assess_risk(
         RiskFactors(
             incident_status=incident.status,
@@ -144,7 +151,7 @@ def assess(db: Session, actor: Principal, incident_id: uuid.UUID) -> RiskAssessm
     )
     db.add(
         RiskAssessment(
-            organization_id=actor.organization_id,
+            organization_id=incident.organization_id,
             incident_id=incident.id,
             ruleset_version=result.ruleset_version,
             score=result.score,
@@ -152,5 +159,4 @@ def assess(db: Session, actor: Principal, incident_id: uuid.UUID) -> RiskAssessm
             result=result.model_dump(mode="json"),
         )
     )
-    db.commit()
     return result

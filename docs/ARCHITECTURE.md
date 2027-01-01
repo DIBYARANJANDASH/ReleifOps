@@ -1,7 +1,7 @@
-# Architecture (proposed)
+# Architecture
 
-Everything from intake through situation reports is implemented. Logistics routing is not. `context.md` holds the requirements; this file says how we
-intend to meet them.
+The parts below are implemented except where noted. `context.md` holds the requirements; this file
+says how we meet them. Deployment is prepared but untried (`DEPLOYMENT.md`).
 
 ## Shape
 
@@ -49,10 +49,10 @@ docs/
 | PostgreSQL `jobs` table with `FOR UPDATE SKIP LOCKED` | No extra broker to run. Behind an interface so Cloud Tasks or Pub/Sub can replace it |
 | Synchronous SQLAlchemy | Simpler to test; avoids async driver event-loop problems on Windows |
 | Fake LLM provider as default | Tests and demo are repeatable and need no API key; Gemini or OpenAI plug in behind the same interface |
-| Local private folder for evidence in development | Google Cloud Storage adapter later; files are only served through an authorized endpoint |
+| Local private folder for evidence in development | A Google Cloud Storage adapter exists (tested with a stand-in only); files are only served through an authorized endpoint |
 | Duplicate matching from distance, time window, incident type and `pg_trgm` text similarity | Explainable; Qdrant is left out of the MVP |
 | Leaflet | Small, and enough for markers and clustering |
-| Straight-line distance, labelled "estimated" | Routing provider (OSRM or openrouteservice) comes later |
+| Straight-line distance, labelled "estimated" | Used unless an OSRM server is configured; tested with simulated responses only |
 | OR-Tools CP-SAT | Integer quantities and capacity constraints |
 
 ## Human approval
@@ -104,7 +104,7 @@ Entities from `context.md` section 7, plus `SituationReport` and `Job`. UUID key
 `organization_id` on every tenant record. Repositories require an organization, and access to
 another organization's record returns `404`. Original report content is never updated.
 
-## Permissions (proposed, needs confirmation)
+## Permissions (needs owner confirmation)
 
 | Action | Volunteer | Field responder | Coordinator | Resource manager | Admin |
 |---|---|---|---|---|---|
@@ -120,7 +120,7 @@ another organization's record returns `404`. Original report content is never up
 
 A person may hold several roles. Admin does not imply approval rights.
 
-## Risk ruleset v1 (proposed)
+## Risk ruleset v1 (placeholder)
 
 Factors: people affected, reported urgency, infrastructure damage, access constraints.
 Unknown values are listed as missing, not silently scored as "no impact". Verification status
@@ -142,4 +142,4 @@ reviews them.
 ## Observability
 
 Structured logs with request, job and workflow IDs, without report text, reporter identity or
-precise location. OpenTelemetry and Prometheus metrics arrive in the hardening milestone.
+precise location. Prometheus metrics behind a token; OpenTelemetry traces when a collector is set.

@@ -132,3 +132,26 @@ export interface Situation {
   id: string; status: "draft" | "approved" | "rejected"; outdated_incident_ids: string[];
   draft: Record<ReportSection, Claim[]> & { generated_at: string; notes: string[] };
 }
+
+export interface Overview {
+  incidents_by_status: Record<string, number>;
+  reports_awaiting_review: number;
+  reports_processing: number;
+  priority_incidents: {
+    id: string; incident_type: string | null; description: string; status: IncidentStatus;
+    band: PriorityBand;
+  }[];
+  shortages: { resource_type: string; needed: number; available: number }[];
+  recent_activity: { id: string; action: string; occurred_at: string }[];
+}
+
+export interface RouteResult {
+  routes: { distance_m: number; duration_s: number | null }[];
+  provider: string; retrieved_at: string; estimated: boolean; disclaimer: string;
+}
+
+export const ROLES: Role[] = ["volunteer", "field_responder", "coordinator", "resource_manager", "admin"];
+
+export interface UserRow {
+  id: string; email: string; display_name: string; roles: Role[]; active: boolean;
+}

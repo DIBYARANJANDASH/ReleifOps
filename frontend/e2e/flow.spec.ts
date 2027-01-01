@@ -57,7 +57,7 @@ test("a report becomes a verified incident only through a coordinator", async ({
   const queue = page.getByRole("list", { name: "Incident queue" });
   await queue.getByRole("button", { name: /corner shop/ }).click();
   await expect(page.locator(".pin-selected")).toHaveCount(1);
-  await page.getByRole("button", { name: "Calculate priority" }).click();
+  await page.getByRole("button", { name: "Recalculate priority" }).click();
   await expect(page.getByText(/ruleset v1/)).toBeVisible();
   await page.getByRole("button", { name: "Verify", exact: true }).click();
   await page.getByLabel(/Reason/).fill("Fire service confirmed");
@@ -76,6 +76,8 @@ test("a report becomes a verified incident only through a coordinator", async ({
   const plan = page.getByRole("article", { name: "Proposal" });
   await expect(plan.getByRole("cell", { name: "SYNTHETIC North depot" })).toBeVisible();
   await expect(plan.getByRole("button", { name: "Approve plan" })).toHaveCount(0);
+  await plan.getByRole("button", { name: "Route" }).click();
+  await expect(plan.getByText(/straight-line estimate, /).first()).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 
@@ -106,5 +108,21 @@ test("a report becomes a verified incident only through a coordinator", async ({
   await report.getByRole("link", { name: /Export/ }).click();
   expect((await download).suggestedFilename()).toMatch(/^situation-report-.*\.md$/);
   await page.screenshot({ path: "test-results/situation.png" });
+
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("heading", { name: "Priority incidents" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /corner shop/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/overview.png" });
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+
+  await signIn(page, "admin");
+  await page.getByRole("link", { name: "Administration" }).click();
+  const add = page.getByRole("form", { name: "Add user" });
+  await add.getByLabel("Name").fill("New Responder");
+  await add.getByLabel("Email").fill("new@demo.example");
+  await add.getByLabel(/Initial password/).fill("another-long-password");
+  await add.getByRole("button", { name: "Add user" }).click();
+  await expect(page.getByRole("heading", { name: /New Responder/ })).toBeVisible();
   expect(errors).toEqual([]);
 });

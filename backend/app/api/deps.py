@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.api.ratelimit import RateLimiter
 from app.config import Settings, get_settings
 from app.db.session import session_factory
 from app.services import auth
@@ -33,3 +34,8 @@ def get_principal(request: Request, db: Db) -> Principal:
 
 
 Actor = Annotated[Principal, Depends(get_principal)]
+
+
+def limit_submissions(request: Request, actor: Actor, settings: Config) -> None:
+    limiter: RateLimiter = request.app.state.limiter
+    limiter.check(f"submit:{actor.user_id}", settings.submissions_per_hour, 3600)

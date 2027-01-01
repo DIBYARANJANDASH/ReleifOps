@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.models import AuthSession, Membership, Organization, User
 from app.domain.enums import Role
-from app.schemas.identity import LoginRequest
+from app.schemas.identity import LoginRequest, PasswordChange
+from app.services import audit
 from app.services.errors import Conflict, Forbidden, NotAuthenticated
 from app.services.principal import Principal
 
@@ -134,4 +135,29 @@ def authenticate(db: Session, token: str | None, csrf_token: str | None,
 
 def logout(db: Session, principal: Principal) -> None:
     db.execute(delete(AuthSession).where(AuthSession.id == principal.session_id))
+    db.commit()
+
+
+def change_password(db: Session, principal: Principal, data: PasswordChange) -> None:
+    user = db.get_one(User, principal.user_id, with_for_update=True)
+    if not _password_matches(user.password_hash, data.current_password):
+        raise Forbidden("The current password is incorrect.")
+    user.password_hash = hasher.hash(data.new_password)
+    # Anyone else holding a session for this account is signed out.
+    db.execute(
+        delete(AuthSession).where(
+            AuthSession.user_id == user.id, AuthSession.id != principal.session_id
+        )
+    )
+    audit.record(
+        db,
+        organization_id=principal.organization_id,
+        actor_id=user.id,
+        action="user.password_changed",
+        target_type="user",
+        target_id=user.id,
+        previous_state=None,
+        new_state="password changed",
+        reason="Changed by the user",
+    )
     db.commit()

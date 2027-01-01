@@ -7,8 +7,10 @@ import sys
 import uuid
 
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db.models import User
 from app.db.session import session_factory
 from app.domain.enums import Role
 from app.schemas.identity import NewUser
@@ -92,8 +94,15 @@ def main() -> int:
     create.add_argument("--name", required=True)
     create.add_argument("--admin-email", required=True)
     create.add_argument("--admin-name", required=True)
-    commands.add_parser("seed-demo", help="create a demo organization with synthetic data")
+    seed = commands.add_parser("seed-demo", help="create a demo organization with synthetic data")
+    seed.add_argument("--skip-if-exists", action="store_true")
     args = parser.parse_args()
+
+    if args.command == "seed-demo" and args.skip_if_exists:
+        with session_factory()() as db:
+            if db.scalar(select(User.id).where(User.email == "admin@demo.example")):
+                print("Demo data already exists; nothing changed.")
+                return 0
 
     # Never a command-line argument: those are visible to other processes and shell history.
     password = os.environ.get("RELIEFOPS_ADMIN_PASSWORD") or getpass.getpass(

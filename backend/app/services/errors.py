@@ -35,3 +35,7 @@ class UnsupportedFile(ServiceError):
 
 class Conflict(ServiceError):
     status, code = 409, "conflict"
+
+
+class TooManyRequests(ServiceError):
+    status, code = 429, "too_many_requests"

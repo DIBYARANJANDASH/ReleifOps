@@ -47,6 +47,11 @@ def evidence_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("RELIEFOPS_STORAGE_DIR", str(tmp_path / "evidence"))
     # Tests must never call a real model, whatever the local secrets file says.
     monkeypatch.setenv("RELIEFOPS_LLM_PROVIDER", "fake")
+    # Tests sign in far more often than a person would; limits have their own tests.
+    monkeypatch.setenv("RELIEFOPS_LOGINS_PER_MINUTE", "1000")
+    monkeypatch.setenv("RELIEFOPS_SUBMISSIONS_PER_HOUR", "1000")
+    for name in ("STORAGE_BACKEND", "OSRM_URL", "OTLP_ENDPOINT", "STATIC_DIR", "METRICS_TOKEN"):
+        monkeypatch.setenv(f"RELIEFOPS_{name}", "local" if name == "STORAGE_BACKEND" else "")
     get_settings.cache_clear()
     yield tmp_path / "evidence"
     get_settings.cache_clear()

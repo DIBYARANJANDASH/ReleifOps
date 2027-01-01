@@ -3,9 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFile
 
-from app.api.deps import Actor, Config, Db
+from app.api.deps import Actor, Config, Db, limit_submissions
 from app.domain.enums import ReportStatus
-from app.providers.storage import LocalStorage, Storage
+from app.providers.storage import Storage, build_storage
 from app.schemas.reports import EvidenceView, ReportSubmission, ReportView
 from app.services import reports
 
@@ -13,7 +13,7 @@ router = APIRouter(tags=["reports"])
 
 
 def get_storage(settings: Config) -> Storage:
-    return LocalStorage(settings.storage_dir)
+    return build_storage(settings)
 
 
 Store = Annotated[Storage, Depends(get_storage)]
@@ -22,7 +22,7 @@ IdempotencyKey = Annotated[
 ]
 
 
-@router.post("/reports", status_code=201)
+@router.post("/reports", status_code=201, dependencies=[Depends(limit_submissions)])
 def submit(
     body: ReportSubmission, key: IdempotencyKey, actor: Actor, db: Db, response: Response
 ) -> ReportView:
@@ -48,7 +48,9 @@ def get_report(report_id: UUID, actor: Actor, db: Db) -> ReportView:
     return reports.get_report(db, actor, report_id)
 
 
-@router.post("/reports/{report_id}/evidence", status_code=201)
+@router.post(
+    "/reports/{report_id}/evidence", status_code=201, dependencies=[Depends(limit_submissions)]
+)
 def upload(
     report_id: UUID,
     file: Annotated[UploadFile, File()],

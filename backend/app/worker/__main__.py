@@ -4,10 +4,13 @@ import argparse
 import logging
 import time
 
+from prometheus_client import start_http_server
+
+from app import telemetry
 from app.config import get_settings
 from app.db.session import session_factory
 from app.providers.llm import build_llm
-from app.providers.storage import LocalStorage
+from app.providers.storage import build_storage
 from app.services.reports import INTAKE_JOB
 from app.worker.intake import make_intake_handler
 from app.worker.queue import run_one
@@ -25,7 +28,10 @@ def main() -> None:
         llm = build_llm(settings)
     except ValueError as error:
         parser.error(str(error))
-    storage = LocalStorage(settings.storage_dir)
+    storage = build_storage(settings)
+    telemetry.setup_tracing(settings, "reliefops-worker")
+    if settings.worker_metrics_port:
+        start_http_server(settings.worker_metrics_port, addr="127.0.0.1")
     handlers = {INTAKE_JOB: make_intake_handler(llm, storage, settings)}
     log.info("worker started provider=%s", llm.name)
     try:

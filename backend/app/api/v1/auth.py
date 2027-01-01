@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
 from app.api.deps import CSRF_COOKIE, SESSION_COOKIE, Actor, Config, Db
 from app.db.models import Organization
-from app.schemas.identity import LoginRequest, Me
+from app.schemas.identity import LoginRequest, Me, PasswordChange
 from app.services import auth, users
 from app.services.principal import Principal
 
@@ -19,7 +19,13 @@ def _me(db: Db, principal: Principal) -> Me:
 
 
 @router.post("/login")
-def login(body: LoginRequest, response: Response, db: Db, settings: Config) -> Me:
+def login(
+    body: LoginRequest, request: Request, response: Response, db: Db, settings: Config
+) -> Me:
+    address = request.client.host if request.client else "unknown"
+    limiter = request.app.state.limiter
+    limiter.check(f"login:{address}", settings.logins_per_minute * 10, 60)
+    limiter.check(f"login:{address}:{body.email}", settings.logins_per_minute, 60)
     issued = auth.login(db, body, settings)
     max_age = settings.session_hours * 3600
     # The CSRF cookie is readable by our pages so they can echo it in a header.
@@ -48,3 +54,13 @@ def logout(actor: Actor, db: Db, response: Response) -> None:
 @router.get("/me")
 def me(actor: Actor, db: Db) -> Me:
     return _me(db, actor)
+
+
+@router.post("/password", status_code=204)
+def change_password(
+    body: PasswordChange, request: Request, actor: Actor, db: Db, settings: Config
+) -> None:
+    request.app.state.limiter.check(
+        f"password:{actor.user_id}", settings.logins_per_minute, 60
+    )
+    auth.change_password(db, actor, body)

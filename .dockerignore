@@ -1,0 +1,12 @@
+# Only what the Dockerfile copies.
+*
+!backend
+!frontend
+**/.env
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/__pycache__
+**/*.egg-info
+**/.*_cache

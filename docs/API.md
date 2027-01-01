@@ -13,9 +13,10 @@ the CSRF cookie's value in the `X-CSRF-Token` header.
 | `POST /api/v1/auth/login` | anyone | `409` with a list if the account has several organizations |
 | `POST /api/v1/auth/logout` | signed in | `204` |
 | `GET /api/v1/auth/me` | signed in | user, roles, organization |
+| `POST /api/v1/auth/password` | signed in | `current_password`, `new_password` (12+); ends your other sessions |
 | `GET /api/v1/admin/users` | admin | `limit` (max 200), `offset` |
 | `POST /api/v1/admin/users` | admin | `email`, `display_name`, `password` (12+), `roles`, `reason` |
-| `PATCH /api/v1/admin/users/{id}` | admin | `roles`, `active`, `reason` |
+| `PATCH /api/v1/admin/users/{id}` | admin | `roles`, `active`, `password` (reset), `reason`. Reset is refused for accounts in another organization too |
 | `GET /api/v1/admin/audit-events` | admin | newest first |
 | `POST /api/v1/reports` | any role | needs `Idempotency-Key` (8-100 of `A-Z a-z 0-9 _ -`). `201` new, `200` same report again, `409` key reused |
 | `GET /api/v1/reports` | any role | coordinators and admins see all, others their own. `status`, `limit`, `offset` |
@@ -40,6 +41,9 @@ the CSRF cookie's value in the `X-CSRF-Token` header.
 | `GET /api/v1/situation-reports` | coordinator, resource manager, admin | `outdated_incident_ids` marks stale drafts |
 | `POST /api/v1/situation-reports/{id}/decision` | coordinator | `409` if incidents changed since drafting |
 | `GET /api/v1/situation-reports/{id}/export` | coordinator, resource manager, admin | Markdown; approved reports only |
+| `GET /api/v1/overview` | coordinator, resource manager, admin | counts, priority incidents, shortages, recent activity |
+| `POST /api/v1/logistics/routes` | coordinator, resource manager | `resource_id`, `incident_id`; estimate unless a routing server is set |
+| `GET /metrics` | bearer token | `404` unless `RELIEFOPS_METRICS_TOKEN` is set |
 | `GET /health`, `GET /health/ready` | anyone | liveness; database reachable |
 
 ## Reports and evidence
@@ -61,4 +65,4 @@ Duplicate suggestions carry a similarity score and any conflicting facts. They a
 
 `{"error": {"code", "message", ...}}` with status `401` not signed in, `403` not allowed or bad
 CSRF token, `404` missing (including another organization's record), `409` conflict,
-`413` too large, `415` file type not accepted, `422` invalid input (`fields` lists the problems; submitted values are not echoed).
+`413` too large, `415` file type not accepted, `429` too many requests (`Retry-After`), `422` invalid input (`fields` lists the problems; submitted values are not echoed).

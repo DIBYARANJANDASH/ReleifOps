@@ -25,6 +25,7 @@ from app.schemas.intelligence import IncidentDraft
 from app.schemas.verification import AnalysisView, ComparableRecord
 from app.services import audit
 from app.services.errors import Conflict
+from app.services.incidents import record_assessment
 from app.services.principal import Principal
 
 CANDIDATE_POOL = 500
@@ -198,7 +199,10 @@ def review_report(
     incident_id = None
     if decision.action is ReviewAction.CREATE_INCIDENT:
         fields = decision.incident or _incident_from(report, _draft(_analysis(db, report)))
-        incident_id = _create_incident(db, org, fields).id
+        incident = _create_incident(db, org, fields)
+        # Deterministic, so the desk can rank it at once. It verifies nothing.
+        record_assessment(db, incident)
+        incident_id = incident.id
     elif decision.action is ReviewAction.LINK_TO_INCIDENT:
         assert decision.incident_id is not None  # guaranteed by the schema
         incident = get_scoped(db, Incident, org, decision.incident_id)
