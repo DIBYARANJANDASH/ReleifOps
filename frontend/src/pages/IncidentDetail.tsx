@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import type { IncidentDetail, IncidentStatus, Report } from "../api/types";
 import { can, useAuth } from "../auth";
 import { MapView } from "../components/Map";
+import { Needs, Tasks } from "../components/Supply";
 import { BAND_LETTER, Badge, Confirm, ErrorNote, Fact, label, Priority, when } from "../components/ui";
 
 // Mirrors domain/state_machines.py; the server has the final say.
@@ -118,6 +119,9 @@ export function IncidentPanel({ id, full = false }: { id: string; full?: boolean
           ))}
         </section>
       )}
+
+      <Needs incidentId={id} />
+      <Tasks incidentId={id} />
 
       <section className="space-y-2">
         <h2>Source reports ({data.report_ids.length})</h2>

@@ -1,7 +1,7 @@
 # Architecture (proposed)
 
-Everything for intake through verification is implemented. Resources, allocation, logistics,
-situation reports and their screens are not. `context.md` holds the requirements; this file says how we
+Everything from intake through allocation is implemented. Logistics routing and situation
+reports are not. `context.md` holds the requirements; this file says how we
 intend to meet them.
 
 ## Shape

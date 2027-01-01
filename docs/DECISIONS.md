@@ -18,6 +18,13 @@
 | 15 | Duplicates are computed when the reviewer opens a report, not stored | Always reflects current records | It is too slow |
 | 16 | Gemini and OpenAI are called over REST without vendor SDKs | Two small adapters, easy to test | Streaming or other features are needed |
 | 13 | Uploads are checked by content, kept unchanged and served only as downloads | Original evidence is preserved | See the gaps below |
+| 17 | Plans cover verified incidents only, unless asked; then the plan carries a warning | Unverified reports are not treated as fact | - |
+| 18 | Stock is taken at approval, not reserved at proposal | Proposals are cheap and disposable; approval re-checks versions, needs and incident status | Proposals wait long for approval |
+| 19 | A resource manager may approve a plan they created | Small teams | Two-person approval is required |
+| 20 | Transport limits are typed in when planning, not stored | No vehicle or depot records yet | Depots become their own records |
+
+**Planning limits:** one plan per request; no maximum distance, so far-away stock can be proposed;
+no road routing; at most 500 needs and 500 inventory records at once.
 
 Not built yet: password change and reset, invitations, rate limits.
 

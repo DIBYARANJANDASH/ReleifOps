@@ -3,7 +3,8 @@
 A human-supervised disaster-relief coordination platform. It supports decisions; it never
 verifies incidents, dispatches resources or publishes reports on its own.
 
-**Status:** core web app (milestone 5 of 8). Resources, allocation and situation reports are not built yet.
+**Status:** resources and allocation (milestone 6 of 8). Situation reports, overview and
+administration screens are not built yet.
 
 | Read | For |
 |---|---|

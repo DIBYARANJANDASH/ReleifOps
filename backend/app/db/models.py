@@ -227,6 +227,7 @@ class Resource(Tenant, Base):
     __tablename__ = "resources"
     __table_args__ = (
         scoped_unique(),
+        UniqueConstraint("organization_id", "depot_id", "resource_type"),
         one_of("resource_type", ResourceType),
         CheckConstraint("available >= 0", name="available_not_negative"),
         CheckConstraint("load_per_unit >= 0", name="load_not_negative"),
@@ -239,6 +240,8 @@ class Resource(Tenant, Base):
     location: Mapped[WKBElement | None] = mapped_column(Point)
     version: Mapped[int] = mapped_column(default=1)
     updated_at: Mapped[datetime] = mapped_column(Time)
+    latitude: Mapped[float | None] = column_property(func.ST_Y(func.geometry(location)))
+    longitude: Mapped[float | None] = column_property(func.ST_X(func.geometry(location)))
 
     __mapper_args__ = {"version_id_col": version}
 

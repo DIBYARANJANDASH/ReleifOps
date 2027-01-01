@@ -154,3 +154,49 @@ def propose_allocation(data: AllocationInput, time_limit_s: float = 10.0) -> All
         warnings=warnings,
         stock_versions={s.id: s.version for s in stock},
     )
+
+
+def check_lines(
+    data: AllocationInput, quantities: dict[tuple[UUID, UUID], int]
+) -> tuple[list[AllocationLine], list[UnmetDemand]]:
+    """Validates a plan a person edited, keyed by (need id, stock id).
+
+    Raises ValueError naming the first rule broken.
+    """
+    needs = {n.id: n for n in data.needs}
+    stock = {s.id: s for s in data.stock}
+    lines = []
+    for (need_id, stock_id), quantity in sorted(quantities.items(), key=str):
+        need, row = needs.get(need_id), stock.get(stock_id)
+        if need is None or row is None:
+            raise ValueError("A line refers to an unknown need or inventory record.")
+        if need.resource_type != row.resource_type:
+            raise ValueError("A line supplies a need with the wrong resource type.")
+        if quantity < 1:
+            raise ValueError("Line quantities must be at least 1.")
+        metres = (
+            distance_m(need.location, row.location) if need.location and row.location else None
+        )
+        lines.append(
+            AllocationLine(need_id=need_id, stock_id=stock_id, quantity=quantity, distance_m=metres)
+        )
+    for need in data.needs:
+        if sum(x.quantity for x in lines if x.need_id == need.id) > need.quantity:
+            raise ValueError("A need would receive more than it still requires.")
+    for row in data.stock:
+        if sum(x.quantity for x in lines if x.stock_id == row.id) > row.available:
+            raise ValueError("A line takes more than the inventory holds.")
+    for depot, capacity in data.depot_capacity.items():
+        load = sum(
+            x.quantity * stock[x.stock_id].load_per_unit
+            for x in lines
+            if stock[x.stock_id].depot_id == depot
+        )
+        if load > capacity:
+            raise ValueError("A depot would exceed its transport capacity.")
+    unmet = [
+        UnmetDemand(need_id=n.id, quantity=short)
+        for n in data.needs
+        if (short := n.quantity - sum(x.quantity for x in lines if x.need_id == n.id)) > 0
+    ]
+    return lines, unmet

@@ -75,3 +75,45 @@ export interface Analysis {
   unanalysed_evidence_ids: string[];
   duplicate_incidents: Duplicate[]; duplicate_reports: Duplicate[];
 }
+
+export const RESOURCE_TYPES = ["food", "drinking_water", "medical_supplies", "rescue_equipment",
+  "temporary_shelter", "transport"] as const;
+
+export interface Resource {
+  id: string; depot_id: string; depot_name: string; resource_type: string; available: number;
+  load_per_unit: number; location: GeoPoint | null; version: number; updated_at: string;
+  stale: boolean;
+}
+
+export interface AuditEntry {
+  id: string; actor_id: string; action: string; occurred_at: string;
+  previous_state: string | null; new_state: string; reason: string;
+}
+
+export interface Need {
+  id: string; incident_id: string; resource_type: string; quantity: number; allocated: number;
+  provenance: string;
+}
+
+export interface PlannedNeed {
+  need_id: string; incident_id: string; incident_description: string;
+  incident_status: IncidentStatus; priority: PriorityBand; resource_type: string; quantity: number;
+}
+
+export interface Proposal {
+  id: string; status: "proposed" | "approved" | "rejected" | "superseded"; created_at: string;
+  include_unverified: boolean; changed_resource_ids: string[];
+  plan: {
+    status: "optimal" | "feasible" | "no_plan";
+    lines: { need_id: string; stock_id: string; quantity: number; distance_m: number | null }[];
+    unmet: { need_id: string; quantity: number }[];
+    assumptions: string[]; warnings: string[];
+  };
+  needs: PlannedNeed[];
+  stock: { resource_id: string; depot_name: string; resource_type: string; available: number }[];
+}
+
+export interface Task {
+  id: string; incident_id: string; incident_status: IncidentStatus; depot_name: string;
+  resource_type: string; quantity: number; status: "open" | "done" | "cancelled";
+}

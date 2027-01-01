@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import type { Incident, Report } from "../src/api/types";
 import type { Pin } from "../src/components/Map";
+import { Allocation } from "../src/pages/Allocation";
 import { IncidentDesk } from "../src/pages/IncidentDesk";
 import { Login } from "../src/pages/Login";
 import { Reports } from "../src/pages/Reports";
@@ -21,9 +22,10 @@ vi.mock("../src/components/Map", () => ({
     </div>
   ),
 }));
-vi.mock("../src/auth", () => ({
-  can: { review: () => true, viewIncidents: () => true },
-  useAuth: () => ({ me: { user: { id: "me", roles: ["coordinator"] } } }),
+const signedIn = vi.hoisted(() => ({ roles: ["coordinator"] }));
+vi.mock("../src/auth", async (original) => ({
+  can: (await original<typeof import("../src/auth")>()).can,
+  useAuth: () => ({ me: { user: { id: "me", roles: signedIn.roles } } }),
 }));
 
 const incident = (id: string, extra: Partial<Incident>): Incident => ({
@@ -93,7 +95,9 @@ describe("Incident Desk", () => {
   const route = (c: { path: string }): [number, unknown] =>
     c.path.startsWith("/incidents?")
       ? [200, rows]
-      : [200, { ...rows[0], report_ids: [], verification_history: [] }];
+      : /needs|tasks/.test(c.path)
+        ? [200, []]
+        : [200, { ...rows[0], report_ids: [], verification_history: [] }];
 
   it("keeps the list and the map in step when filtering", async () => {
     server(route);
@@ -160,5 +164,47 @@ describe("Verification Workspace", () => {
     const sent = calls.find((c) => c.method === "POST")!;
     expect(sent.path).toBe("/reports/r1/review");
     expect(sent.body).toMatchObject({ action: "create_incident", reason: "phoned the reporter", incident: { people_affected: 7, urgency: null } });
+  });
+});
+
+describe("Allocation Planning", () => {
+  const proposal = (changed: string[]) => ({
+    id: "p1", status: "proposed", created_at: "2026-12-31T10:00:00Z", include_unverified: false,
+    changed_resource_ids: changed,
+    plan: {
+      status: "optimal", lines: [{ need_id: "n1", stock_id: "s1", quantity: 40, distance_m: 2500 }],
+      unmet: [{ need_id: "n1", quantity: 10 }], assumptions: ["Straight lines."], warnings: [],
+    },
+    needs: [{ need_id: "n1", incident_id: "i1", incident_description: "Flooded ward", incident_status: "verified", priority: "high", resource_type: "food", quantity: 50 }],
+    stock: [{ resource_id: "s1", depot_name: "North depot", resource_type: "food", available: 40 }],
+  });
+  const route = (changed: string[]) => (c: { path: string }): [number, unknown] =>
+    c.path === "/allocations" ? [200, [proposal(changed)]] : [200, []];
+  const open = async (roles: string[], changed: string[] = []) => {
+    signedIn.roles = roles;
+    server(route(changed));
+    show(<Allocation />);
+    return screen.findByRole("article", { name: "Proposal" });
+  };
+
+  it("offers approval to a resource manager only", async () => {
+    const plan = await open(["coordinator"]);
+    expect(within(plan).queryByRole("button", { name: "Approve plan" })).not.toBeInTheDocument();
+    expect(within(plan).getByText(/10 × Food/)).toBeInTheDocument();
+  });
+
+  it("does not let a manager approve a plan with unsaved edits", async () => {
+    const plan = await open(["resource_manager"]);
+    const approve = within(plan).getByRole("button", { name: "Approve plan" });
+    expect(approve).toBeEnabled();
+    await userEvent.type(within(plan).getByLabelText(/Quantity from North depot/), "1");
+    expect(approve).toBeDisabled();
+    expect(within(plan).getByRole("button", { name: "Save edited plan" })).toBeInTheDocument();
+  });
+
+  it("blocks approval when inventory has changed", async () => {
+    const plan = await open(["resource_manager"], ["s1"]);
+    expect(within(plan).getByRole("alert")).toHaveTextContent(/Inventory changed/);
+    expect(within(plan).getByRole("button", { name: "Approve plan" })).toBeDisabled();
   });
 });

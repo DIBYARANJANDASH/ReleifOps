@@ -64,5 +64,30 @@ test("a report becomes a verified incident only through a coordinator", async ({
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText(/Unverified → Verified by you/)).toBeVisible();
   await page.screenshot({ path: "test-results/incident-desk.png" });
+
+  // The coordinator records a need and asks for a plan, but cannot approve it.
+  const addNeed = page.getByRole("form", { name: "Add need" });
+  await addNeed.getByLabel("Resource").selectOption("food");
+  await addNeed.getByLabel("Quantity needed").fill("30");
+  await addNeed.getByRole("button", { name: "Add need" }).click();
+  await expect(page.getByText("Food: 30 (0 allocated)")).toBeVisible();
+  await page.getByRole("link", { name: "Allocation" }).click();
+  await page.getByRole("button", { name: "Generate plan" }).click();
+  const plan = page.getByRole("article", { name: "Proposal" });
+  await expect(plan.getByRole("cell", { name: "SYNTHETIC North depot" })).toBeVisible();
+  await expect(plan.getByRole("button", { name: "Approve plan" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+
+  await signIn(page, "manager");
+  await page.getByRole("link", { name: "Allocation" }).click();
+  await plan.getByRole("button", { name: "Approve plan" }).click();
+  await page.getByLabel(/Reason/).fill("Stock counted this morning");
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText(/30 × Food from SYNTHETIC North depot: Open/)).toBeVisible();
+  await page.screenshot({ path: "test-results/allocation.png", fullPage: true });
+  await page.getByRole("link", { name: "Resources" }).click();
+  await expect(page.getByRole("heading", { name: "Food at SYNTHETIC North depot" })).toBeVisible();
+  await expect(page.getByText("90 available")).toBeVisible();
   expect(errors).toEqual([]);
 });

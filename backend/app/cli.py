@@ -13,7 +13,8 @@ from app.db.session import session_factory
 from app.domain.enums import Role
 from app.schemas.identity import NewUser
 from app.schemas.reports import ReportSubmission
-from app.services import reports, users
+from app.schemas.resources import NewResource
+from app.services import reports, resources, users
 from app.services.errors import ServiceError
 from app.services.principal import Principal
 
@@ -24,6 +25,14 @@ DEMO_REPORTS = [
     ("SYNTHETIC: Water rising by the river bridge, people trapped on roofs", (20.2968, 85.8251)),
     ("SYNTHETIC: Landslide, road blocked, 12 residents need drinking water", (20.3500, 85.7800)),
     ("SYNTHETIC: Wall collapsed at the old market, urgent medical supplies needed", None),
+]
+
+
+DEMO_STOCK = [
+    ("SYNTHETIC North depot", "food", 120, (20.33, 85.82)),
+    ("SYNTHETIC North depot", "drinking_water", 300, (20.33, 85.82)),
+    ("SYNTHETIC South depot", "rescue_equipment", 4, (20.25, 85.84)),
+    ("SYNTHETIC South depot", "medical_supplies", 25, (20.25, 85.84)),
 ]
 
 
@@ -59,6 +68,19 @@ def seed_demo(db: Session, password: str) -> list[str]:
             people["volunteer"],
             ReportSubmission.model_validate({"text": text, "location": location}),
             f"demo-report-{organization.id.hex[:12]}-{index}",
+        )
+    for depot, kind, quantity, point in DEMO_STOCK:
+        resources.create_resource(
+            db,
+            people["manager"],
+            NewResource.model_validate(
+                {
+                    "depot_name": depot,
+                    "resource_type": kind,
+                    "available": quantity,
+                    "location": {"latitude": point[0], "longitude": point[1]},
+                }
+            ),
         )
     return [f"{n}@demo.example" for n in ("coordinator", "volunteer", "manager", "admin")]
 

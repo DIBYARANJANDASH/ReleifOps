@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.domain.allocation import changed_stock, propose_allocation
+from app.domain.allocation import changed_stock, check_lines, propose_allocation
 from app.domain.enums import PriorityBand, ResourceType
 from app.schemas.allocation import AllocationInput, Need, PlanStatus, Stock
 from app.schemas.common import GeoPoint
@@ -100,3 +100,25 @@ def test_bad_inputs_are_refused():
         plan([], [], depot_capacity={uuid4(): -1})
     with pytest.raises(ValidationError):
         stock(available=-1)
+
+
+def test_a_plan_edited_by_a_person_is_checked():
+    wanted, row = need(quantity=10), stock(available=6, load_per_unit=2)
+    data = AllocationInput(
+        needs=[wanted], stock=[row], as_of=NOW, depot_capacity={row.depot_id: 10}
+    )
+    lines, unmet = check_lines(data, {(wanted.id, row.id): 5})
+    assert lines[0].quantity == 5 and unmet[0].quantity == 5
+    for quantities, message in [
+        ({(wanted.id, row.id): 11}, "more than it still requires"),
+        ({(wanted.id, row.id): 7}, "than the inventory holds"),
+        ({(wanted.id, row.id): 6}, "transport capacity"),
+        ({(wanted.id, uuid4()): 1}, "unknown"),
+    ]:
+        with pytest.raises(ValueError, match=message):
+            check_lines(data, quantities)
+    water = stock(resource_type=ResourceType.DRINKING_WATER)
+    with pytest.raises(ValueError, match="wrong resource type"):
+        check_lines(
+            AllocationInput(needs=[wanted], stock=[water], as_of=NOW), {(wanted.id, water.id): 1}
+        )

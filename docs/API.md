@@ -27,6 +27,15 @@ the CSRF cookie's value in the `X-CSRF-Token` header.
 | `GET /api/v1/incidents`, `GET /api/v1/incidents/{id}` | coordinator, resource manager, admin | `status`, `limit`, `offset` |
 | `POST /api/v1/incidents/{id}/verification` | coordinator | `status`, `reason` |
 | `POST /api/v1/incidents/{id}/risk-assessments` | coordinator | scores the incident with the current ruleset |
+| `GET /api/v1/resources`, `GET /api/v1/resources/{id}/history` | coordinator, resource manager, admin | |
+| `POST /api/v1/resources`, `PATCH /api/v1/resources/{id}` | resource manager | `PATCH` needs `version` and `reason`; `409` if it changed |
+| `GET /api/v1/incidents/{id}/needs` | coordinator, resource manager, admin | |
+| `POST /api/v1/incidents/{id}/needs`, `PATCH /api/v1/needs/{id}` | coordinator, resource manager | |
+| `POST /api/v1/allocations/proposals` | coordinator, resource manager | `include_unverified`, `depot_capacity`. Changes no inventory |
+| `GET /api/v1/allocations` | coordinator, resource manager, admin | `changed_resource_ids` marks outdated proposals |
+| `POST /api/v1/allocations/{id}/edit` | coordinator, resource manager | new proposal; the old one is superseded |
+| `POST /api/v1/allocations/{id}/decision` | resource manager | `approved` takes stock and creates tasks; `409` if anything changed |
+| `GET /api/v1/tasks`, `POST /api/v1/tasks/{id}/status` | view as above; change: resource manager | `done`, or `cancelled` (returns stock) |
 | `GET /health`, `GET /health/ready` | anyone | liveness; database reachable |
 
 ## Reports and evidence
