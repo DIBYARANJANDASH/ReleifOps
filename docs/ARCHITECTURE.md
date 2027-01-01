@@ -1,7 +1,7 @@
 # Architecture (proposed)
 
 Everything for intake through verification is implemented. Resources, allocation, logistics,
-situation reports and the frontend are not. `context.md` holds the requirements; this file says how we
+situation reports and their screens are not. `context.md` holds the requirements; this file says how we
 intend to meet them.
 
 ## Shape

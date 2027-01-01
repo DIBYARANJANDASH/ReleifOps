@@ -9,7 +9,7 @@ is not complete until its tests have run against a real PostgreSQL + PostGIS.
 | 2 | Foundation (**done**) | FastAPI, models, migrations, auth, organization scope, audit events | API, database and cross-organization tests pass | PostgreSQL + PostGIS |
 | 3 | Report intake (**done**) | Report and evidence APIs, jobs table, worker | Malformed, oversized and repeated submissions are handled | 2 |
 | 4 | Intelligence and verification (**done**) | Report Intelligence and Verification agents, LangGraph workflow, review and verify APIs | Timeout, invalid LLM output, prompt injection, duplicate and repeated-run tests pass | 3 |
-| 5 | Frontend core | Shell, login, report form, Incident Desk with synced map, detail, Verification Workspace | Component tests and one end-to-end flow pass | Node, 4 |
+| 5 | Frontend core (**done**) | Shell, login, report form, Incident Desk with synced map, detail, Verification Workspace | Component tests and one end-to-end flow pass | Node, 4 |
 | 6 | Resources and allocation | Inventory, needs, proposals, approval, Resource Center, Allocation Planning | Approval and stale-inventory tests pass | 5 |
 | 7 | Situation reports | Source-linked drafts, approval, export | Every claim has a source; unapproved drafts cannot be exported | 6 |
 | 8 | Hardening | Overview, Administration, logistics adapter, metrics, seed data, demo, security review, deployment | Demo runs from a clean checkout | 7 |

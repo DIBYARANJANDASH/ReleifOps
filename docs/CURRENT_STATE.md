@@ -6,7 +6,8 @@ Repository discovery, 2027-01-01. The tables below describe the repository as fo
 Milestone 2 added the API foundation, database, authentication, user administration and audit.
 Milestone 3 added report and evidence intake and the background worker.
 Milestone 4 added the intake workflow, two agents, review, verification and risk assessment.
-Still missing: resource and situation report APIs, and the frontend.
+Milestone 5 added the web app: sign-in, reports, Incident Desk, detail and verification.
+Still missing: resources, allocation, situation reports, overview and administration screens.
 
 ## Repository
 
@@ -59,3 +60,5 @@ Everything in `context.md` is still to be built: all phases after Phase 0.
 
 The repository and folder are spelled "ReleifOps"; the product is "ReliefOps". Code will use
 `reliefops`.
+
+Node.js 26 LTS was installed for milestone 5 in `%LOCALAPPDATA%\ReliefOps\node` (on the user PATH).

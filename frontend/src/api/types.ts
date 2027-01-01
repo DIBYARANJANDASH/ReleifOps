@@ -1,0 +1,77 @@
+// Mirrors backend/app/schemas. Change both together.
+export type Role = "volunteer" | "field_responder" | "coordinator" | "resource_manager" | "admin";
+export type ReportStatus =
+  | "received" | "processing" | "needs_review" | "clarification_requested"
+  | "linked" | "rejected" | "failed";
+export type IncidentStatus =
+  | "unverified" | "verified" | "disputed" | "rejected" | "clarification_requested";
+export type PriorityBand = "critical" | "high" | "medium" | "low" | "unassessed";
+
+export const INCIDENT_TYPES = ["flood", "fire", "earthquake", "landslide", "storm",
+  "building_collapse", "medical", "other"] as const;
+export const URGENCIES = ["low", "moderate", "high", "life_threatening"] as const;
+export const DAMAGES = ["none", "minor", "major", "destroyed"] as const;
+export const ACCESS = ["none", "limited", "cut_off"] as const;
+
+export interface GeoPoint { latitude: number; longitude: number }
+
+export interface Me {
+  user: { id: string; email: string; display_name: string; roles: Role[] };
+  organization_id: string;
+  organization_name: string;
+}
+
+export interface Evidence {
+  id: string; content_type: string; size_bytes: number; sha256: string; created_at: string;
+}
+
+export interface Report {
+  id: string; reporter_id: string; status: ReportStatus; text: string;
+  location: GeoPoint | null; location_description: string | null;
+  observed_at: string | null; created_at: string; evidence: Evidence[];
+}
+
+export interface IncidentFields {
+  incident_type: string | null; description: string; location: GeoPoint | null;
+  location_description: string | null; observed_at: string | null;
+  people_affected: number | null; urgency: string | null;
+  damage: string | null; access: string | null;
+}
+
+export interface Risk {
+  score: number; band: PriorityBand;
+  contributions: { factor: string; value: string; points: number }[];
+  missing_information: string[]; life_threatening_floor_applied: boolean;
+  incident_status: IncidentStatus; ruleset_version: string;
+}
+
+export interface Incident extends IncidentFields {
+  id: string; status: IncidentStatus; created_at: string; latest_risk: Risk | null;
+}
+
+export interface IncidentDetail extends Incident {
+  report_ids: string[];
+  verification_history: {
+    actor_id: string; previous_status: IncidentStatus; new_status: IncidentStatus;
+    reason: string; created_at: string;
+  }[];
+}
+
+export interface Duplicate {
+  candidate_id: string; similarity: number; distance_m: number | null;
+  hours_apart: number | null;
+  conflicts: { field: string; subject_value: string; candidate_value: string }[];
+}
+
+export interface Draft extends Omit<IncidentFields, "description"> {
+  description: string | null;
+  needs: { resource_type: string; quantity: number | null }[];
+  quality_flags: string[];
+}
+
+export interface Analysis {
+  report_id: string; outcome: "drafted" | "failed" | null; provider: string | null;
+  analysed_at: string | null; draft: Draft | null; missing_information: string[];
+  unanalysed_evidence_ids: string[];
+  duplicate_incidents: Duplicate[]; duplicate_reports: Duplicate[];
+}

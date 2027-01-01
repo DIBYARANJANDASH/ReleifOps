@@ -1,0 +1,45 @@
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+
+import { can, useAuth } from "./auth";
+import { label } from "./components/ui";
+import { IncidentDesk } from "./pages/IncidentDesk";
+import { IncidentPage } from "./pages/IncidentDetail";
+import { Reports } from "./pages/Reports";
+import { Verification } from "./pages/Verification";
+
+export function App() {
+  const { me, signOut } = useAuth();
+  const roles = me.user.roles;
+  const links = [
+    can.viewIncidents(roles) && { to: "/incidents", text: "Incident Desk" },
+    can.review(roles) && { to: "/verification", text: "Verification" },
+    { to: "/reports", text: "Reports" },
+  ].filter(Boolean) as { to: string; text: string }[];
+
+  return (
+    <>
+      <header className="flex flex-wrap items-center gap-4 border-b border-slate-300 bg-white px-4 py-2">
+        <strong>ReliefOps</strong>
+        <nav className="flex gap-3">
+          {links.map((link) => (
+            <NavLink key={link.to} to={link.to}
+              className={({ isActive }) => (isActive ? "font-bold" : "")}>{link.text}</NavLink>
+          ))}
+        </nav>
+        <span className="ml-auto text-sm">
+          {me.user.display_name} · {roles.map(label).join(", ")} · {me.organization_name}
+        </span>
+        <button className="btn" onClick={signOut}>Sign out</button>
+      </header>
+      <main className="p-4">
+        <Routes>
+          <Route path="/reports" element={<Reports />} />
+          {can.viewIncidents(roles) && <Route path="/incidents" element={<IncidentDesk />} />}
+          {can.viewIncidents(roles) && <Route path="/incidents/:id" element={<IncidentPage />} />}
+          {can.review(roles) && <Route path="/verification" element={<Verification />} />}
+          <Route path="*" element={<Navigate to={links[0].to} replace />} />
+        </Routes>
+      </main>
+    </>
+  );
+}

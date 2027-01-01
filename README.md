@@ -3,7 +3,7 @@
 A human-supervised disaster-relief coordination platform. It supports decisions; it never
 verifies incidents, dispatches resources or publishes reports on its own.
 
-**Status:** intelligence and verification (milestone 4 of 8). There is no frontend or AI processing yet.
+**Status:** core web app (milestone 5 of 8). Resources, allocation and situation reports are not built yet.
 
 | Read | For |
 |---|---|
@@ -14,4 +14,5 @@ verifies incidents, dispatches resources or publishes reports on its own.
 | `docs/AI.md` | AI providers and where the API key goes |
 | `docs/DECISIONS.md` | Why things are as they are |
 | `docs/LOCAL_DATABASE.md` | Database setup |
-| `backend/README.md` | Running and testing |
+| `backend/README.md` | Running and testing the API and worker |
+| `frontend/README.md` | Running and testing the web app |

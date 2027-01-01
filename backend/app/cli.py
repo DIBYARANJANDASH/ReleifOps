@@ -4,14 +4,63 @@ import argparse
 import getpass
 import os
 import sys
+import uuid
 
 from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
 from app.db.session import session_factory
 from app.domain.enums import Role
 from app.schemas.identity import NewUser
-from app.services import users
+from app.schemas.reports import ReportSubmission
+from app.services import reports, users
 from app.services.errors import ServiceError
+from app.services.principal import Principal
+
+# Invented for demonstration. None of these events happened.
+DEMO_REPORTS = [
+    ("SYNTHETIC: Flood water rising near the river bridge, 40 people trapped, need boats and food",
+     (20.2961, 85.8245)),
+    ("SYNTHETIC: Water rising by the river bridge, people trapped on roofs", (20.2968, 85.8251)),
+    ("SYNTHETIC: Landslide, road blocked, 12 residents need drinking water", (20.3500, 85.7800)),
+    ("SYNTHETIC: Wall collapsed at the old market, urgent medical supplies needed", None),
+]
+
+
+def seed_demo(db: Session, password: str) -> list[str]:
+    def account(name: str, role: Role) -> NewUser:
+        return NewUser(
+            email=f"{name}@demo.example",
+            display_name=f"Demo {name}",
+            password=password,
+            roles=[role],
+            reason="Demo data",
+        )
+
+    organization, admin = users.create_organization(
+        db, "Demo Relief (synthetic)", account("admin", Role.ADMIN)
+    )
+
+    def acting(user_id: uuid.UUID, role: Role) -> Principal:
+        return Principal(user_id, organization.id, frozenset({role}), uuid.uuid4())
+
+    people = {}
+    for name, role in (
+        ("coordinator", Role.COORDINATOR),
+        ("volunteer", Role.VOLUNTEER),
+        ("manager", Role.RESOURCE_MANAGER),
+    ):
+        user = users.create_user(db, acting(admin.id, Role.ADMIN), account(name, role))
+        people[name] = acting(user.id, role)
+    for index, (text, point) in enumerate(DEMO_REPORTS):
+        location = {"latitude": point[0], "longitude": point[1]} if point else None
+        reports.submit_report(
+            db,
+            people["volunteer"],
+            ReportSubmission.model_validate({"text": text, "location": location}),
+            f"demo-report-{organization.id.hex[:12]}-{index}",
+        )
+    return [f"{n}@demo.example" for n in ("coordinator", "volunteer", "manager", "admin")]
 
 
 def main() -> int:
@@ -21,13 +70,20 @@ def main() -> int:
     create.add_argument("--name", required=True)
     create.add_argument("--admin-email", required=True)
     create.add_argument("--admin-name", required=True)
+    commands.add_parser("seed-demo", help="create a demo organization with synthetic data")
     args = parser.parse_args()
 
     # Never a command-line argument: those are visible to other processes and shell history.
     password = os.environ.get("RELIEFOPS_ADMIN_PASSWORD") or getpass.getpass(
-        "Admin password (12+ characters): "
+        "Password for the new account(s), 12+ characters: "
     )
     try:
+        if args.command == "seed-demo":
+            with session_factory()() as db:
+                emails = seed_demo(db, password)
+            print("Sign in with your chosen password as:", ", ".join(emails))
+            print("Now run the worker so the sample reports reach the review queue.")
+            return 0
         admin = NewUser(
             email=args.admin_email,
             display_name=args.admin_name,
